@@ -24,6 +24,11 @@ if(BUILD_TESTING)
 endif()
 
 install(
+  PROGRAMS scripts/ultrasonic_range_node.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(
   DIRECTORY config description launch worlds
   DESTINATION share/${PROJECT_NAME}
 )

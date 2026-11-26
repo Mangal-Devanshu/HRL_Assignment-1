@@ -5,14 +5,13 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.launch_description import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
 import xacro
 
 def generate_launch_description():
 
-    use_sim_time = LaunchConfiguration('use_sim_time', default='true')
+    use_sim_time = LaunchConfiguration('use_sim_time', default='false')
 
     pkg_path = os.path.join(get_package_share_directory('hrl_bot'))
     xacro_file = os.path.join(pkg_path,'description','robot.urdf.xacro')
@@ -30,7 +29,7 @@ def generate_launch_description():
         [
             DeclareLaunchArgument(
                 'use_sim_time',
-                default_value='true'
+                default_value='false'
             ),
             node_robot_state_publisher
         ]

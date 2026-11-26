@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:property name="us_min_range" value="0.02"/>
+    <xacro:property name="us_max_range" value="4.0"/>
+    <xacro:property name="us_half_fov"  value="0.26"/> 
+    <xacro:property name="us_rate"      value="10"/>
+    <xacro:property name="us_noise_std" value="0.01"/>
+
+    <xacro:macro name="ultrasonic" params="name x y yaw">
+
+        <joint name="us_${name}_joint" type="fixed">
+            <parent link="chassis_link"/>
+            <child link="us_${name}_link"/>
+            <origin xyz="${x} ${y} 0.05" rpy="0 0 ${yaw}"/>
+        </joint>
+
+        <link name="us_${name}_link">
+            <visual>
+                <geometry>
+                    <box size="0.01 0.04 0.02"/>
+                </geometry>
+                <material name="blue"/>
+            </visual>
+            <xacro:inertial_box mass="0.005" x="0.01" y="0.04" z="0.02">
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+            </xacro:inertial_box>
+        </link>
+
+        <gazebo reference="us_${name}_link">
+            <sensor name="us_${name}" type="gpu_lidar">
+                <pose>0 0 0 0 0 0</pose>
+                <topic>us/${name}</topic>
+                <ignition_frame_id>us_${name}_link</ignition_frame_id>
+                <update_rate>${us_rate}</update_rate>
+                <always_on>true</always_on>
+                <visualize>false</visualize>
+                <lidar>
+                    <scan>
+                        <horizontal>
+                            <samples>7</samples>
+                            <resolution>1</resolution>
+                            <min_angle>-${us_half_fov}</min_angle>
+                            <max_angle>${us_half_fov}</max_angle>
+                        </horizontal>
+                    </scan>
+                    <range>
+                        <min>${us_min_range}</min>
+                        <max>${us_max_range}</max>
+                        <resolution>0.01</resolution>
+                    </range>
+                    <noise>
+                        <type>gaussian</type>
+                        <mean>0.0</mean>
+                        <stddev>${us_noise_std}</stddev>
+                    </noise>
+                </lidar>
+            </sensor>
+        </gazebo>
+
+    </xacro:macro>
+
+    <xacro:ultrasonic name="front_left"  x="0.30" y="0.10"  yaw="0.0"/>
+    <xacro:ultrasonic name="front_right" x="0.30" y="-0.10" yaw="0.0"/>
+    <xacro:ultrasonic name="rear_left"   x="0.0"  y="0.10"  yaw="${pi}"/>
+    <xacro:ultrasonic name="rear_right"  x="0.0"  y="-0.10" yaw="${pi}"/>
+
+</robot>

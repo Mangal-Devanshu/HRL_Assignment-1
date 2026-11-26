@@ -22,6 +22,14 @@
     <link name="base_link">
     </link>
 
+    <link name="base_footprint"></link>
+
+    <joint name="base_link_joint" type="fixed">
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+        <origin xyz="0 0 0.05" rpy="0 0 0"/>
+    </joint>
+
     <joint name="chassis_joint" type="fixed">
         <parent link="base_link"/>
         <child link="chassis_link"/>
@@ -99,7 +107,7 @@
         </xacro:inertial_cylinder>
     </link>
 
-    <joint name="caster_wheel_joint" type="continuous">
+    <joint name="caster_wheel_joint" type="fixed">
         <parent link="chassis_link"/>
         <child link="caster_wheel_link"/>
         <origin xyz="0.24 0.0 0.0" rpy="0.0 0.0 0.0"/>
@@ -124,4 +132,9 @@
         </xacro:inertial_sphere>
         
     </link>
+
+    <gazebo reference="caster_wheel_link">    
+        <mu1>0.001</mu1>
+        <mu2>0.001</mu2>
+    </gazebo>
 </robot>
