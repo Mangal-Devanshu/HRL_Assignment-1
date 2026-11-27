@@ -29,7 +29,7 @@ install(
 )
 
 install(
-  DIRECTORY config description launch worlds
+  DIRECTORY config description launch worlds rviz
   DESTINATION share/${PROJECT_NAME}
 )
 

@@ -155,6 +155,22 @@
         </xacro:inertial_sphere>
     </link>
 
+     <gazebo reference="left_wheel_link">
+        <mu1>0.8</mu1>
+        <mu2>0.8</mu2>
+        <kp>1000000.0</kp>
+        <kd>100.0</kd>
+        <minDepth>0.0001</minDepth>
+    </gazebo>
+
+    <gazebo reference="right_wheel_link">
+        <mu1>0.8</mu1>
+        <mu2>0.8</mu2>
+        <kp>1000000.0</kp>
+        <kd>100.0</kd>
+        <minDepth>0.0001</minDepth>
+    </gazebo>
+
     <gazebo reference="caster_wheel_link">    
         <mu1>0.001</mu1>
         <mu2>0.001</mu2>
