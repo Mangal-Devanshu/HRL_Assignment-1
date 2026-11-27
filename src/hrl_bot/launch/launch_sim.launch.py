@@ -3,7 +3,8 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
@@ -21,7 +22,7 @@ def generate_launch_description():
     gazebo_package_name = 'ros_gz_sim'
 
     world_path = os.path.join(
-        get_package_share_directory(package_name), 'worlds', 'test_warehouse.sdf'
+        get_package_share_directory(package_name), 'worlds', 'hrl_world.sdf'
     )
 
     gazebo = IncludeLaunchDescription(
@@ -30,10 +31,18 @@ def generate_launch_description():
                 )]),launch_arguments={'gz_args': f'-r {world_path}'}.items()
     )
 
+    spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-6.0')
+    spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-3.0')
+    spawn_yaw_arg = DeclareLaunchArgument('spawn_yaw', default_value='0.0')
+
     spawn = Node(
         package=gazebo_package_name,
         executable='create',
-        arguments=['-topic','robot_description','-name','hrl_bot','-z','0.00'],
+        arguments=['-topic','robot_description','-name','hrl_bot',
+                   '-x', LaunchConfiguration('spawn_x'),
+                    '-y', LaunchConfiguration('spawn_y'),
+                    '-z', '0.01',
+               '     -Y', LaunchConfiguration('spawn_yaw')],
         output='screen'
     )
 
@@ -92,6 +101,9 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+             spawn_x_arg,
+            spawn_y_arg,
+            spawn_yaw_arg,
             rsp,
             gazebo,
             spawn,
@@ -102,3 +114,13 @@ def generate_launch_description():
             us_range,
         ]
     )
+
+
+# # Task A: waypoint room (the defaults)
+# ros2 launch hrl_bot launch_sim.launch.py
+
+# # Task B: branching corridor
+# ros2 launch hrl_bot launch_sim.launch.py spawn_x:=-8.5 spawn_y:=20.0
+
+# # Task C: coverage corridor
+# ros2 launch hrl_bot launch_sim.launch.py spawn_x:=-9.0 spawn_y:=-15.0
