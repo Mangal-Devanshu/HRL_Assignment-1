@@ -43,6 +43,12 @@
                             <min_angle>-${us_half_fov}</min_angle>
                             <max_angle>${us_half_fov}</max_angle>
                         </horizontal>
+                        <vertical>
+                            <samples>5</samples>
+                            <resolution>1</resolution>
+                            <min_angle>-0.05</min_angle>
+                            <max_angle>0.26</max_angle>
+                        </vertical>
                     </scan>
                     <range>
                         <min>${us_min_range}</min>
@@ -60,9 +66,11 @@
 
     </xacro:macro>
 
-    <xacro:ultrasonic name="front_left"  x="0.30" y="0.10"  yaw="0.0"/>
-    <xacro:ultrasonic name="front_right" x="0.30" y="-0.10" yaw="0.0"/>
-    <xacro:ultrasonic name="rear_left"   x="0.0"  y="0.10"  yaw="${pi}"/>
-    <xacro:ultrasonic name="rear_right"  x="0.0"  y="-0.10" yaw="${pi}"/>
+    <xacro:property name="us_y" value="${chassis_width/2 - 0.05}"/>
+
+    <xacro:ultrasonic name="front_left"  x="${chassis_length + 0.005}" y="${us_y}"  yaw="0.0"/>
+    <xacro:ultrasonic name="front_right" x="${chassis_length + 0.005}" y="${-us_y}" yaw="0.0"/>
+    <xacro:ultrasonic name="rear_left"   x="-0.005"  y="${us_y}"  yaw="${pi}"/>
+    <xacro:ultrasonic name="rear_right"  x="-0.005"  y="${-us_y}" yaw="${pi}"/>
 
 </robot>

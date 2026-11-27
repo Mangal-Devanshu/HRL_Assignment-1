@@ -19,6 +19,29 @@
         <color rgba="0.0 0.0 0.0 1.0"/>
     </material>
 
+    <material name="Red">
+        <color rgba="1.0 0.0 0.0 1.0"/>
+    </material>
+
+    <xacro:property name="chassis_length" value="0.60"/>
+    <xacro:property name="chassis_width" value="0.50"/>
+    <xacro:property name="chassis_height" value="0.20"/>
+    <xacro:property name="chassis_mass" value="8.0"/>
+
+    <xacro:property name="ground_clearance" value="0.04"/>
+    <xacro:property name="rear_overhang" value="0.15"/>
+    
+    <xacro:property name="wheel_radius" value="0.10"/>
+    <xacro:property name="wheel_width"  value="0.05"/>
+    <xacro:property name="wheel_mass"   value="0.8"/>
+    <xacro:property name="wheel_gap"    value="0.01"/>
+    <xacro:property name="wheel_y"      value="${chassis_width/2 + wheel_gap + wheel_width/2}"/>
+    <xacro:property name="wheel_separation" value="${2*wheel_y}"/>
+
+    <xacro:property name="caster_radius" value="0.06"/>
+    <xacro:property name="caster_mass"   value="0.3"/>
+    <xacro:property name="caster_x"      value="${chassis_length - caster_radius - 0.05}"/>
+
     <link name="base_link">
     </link>
 
@@ -27,38 +50,38 @@
     <joint name="base_link_joint" type="fixed">
         <parent link="base_footprint"/>
         <child link="base_link"/>
-        <origin xyz="0 0 0.05" rpy="0 0 0"/>
+        <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
     </joint>
 
     <joint name="chassis_joint" type="fixed">
         <parent link="base_link"/>
         <child link="chassis_link"/>
-        <origin xyz="-0.1 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <origin xyz="${-rear_overhang} 0.0 ${ground_clearance - wheel_radius}" rpy="0.0 0.0 0.0"/>
     </joint>    
 
     <link name="chassis_link">
         <visual>
-            <origin xyz="0.15 0.0 0.075" rpy="0.0 0.0 0.0"/>
+            <origin xyz="${chassis_length/2} 0.0 ${chassis_height/2}" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <box size="0.3 0.3 0.15"/>
+                <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
             </geometry>
             <material name="white"/>
         </visual>
         <collision>
-            <origin xyz="0.15 0.0 0.075" rpy="0.0 0.0 0.0"/>
+            <origin xyz="${chassis_length/2} 0.0 ${chassis_height/2}" rpy="0.0 0.0 0.0"/>
                 <geometry>
-                    <box size="0.3 0.3 0.15"/>
+                    <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
                 </geometry>
         </collision>
-        <xacro:inertial_box mass="0.5" x="0.3" y="0.3" z="0.15">
-            <origin xyz="0.15 0.0 0.075" rpy="0.0 0.0 0.0"/>
+        <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}">
+            <origin xyz="${chassis_length/2} 0.0 ${chassis_height/2}" rpy="0.0 0.0 0.0"/>
         </xacro:inertial_box>
     </link>
 
     <joint name="left_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="left_wheel_link"/>
-        <origin xyz="0.0 0.175 0.0" rpy="${-pi/2} 0.0 0.0"/>
+        <origin xyz="0.0 ${wheel_y} 0.0" rpy="${-pi/2} 0.0 0.0"/>
         <axis xyz="0.0 0.0 1.0"/>
     </joint>
 
@@ -66,17 +89,17 @@
         <visual>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
             </geometry>
             <material name="orange"/>
         </visual>
         <collision>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
                 <geometry>
-                    <cylinder radius="0.05" length="0.04"/>
+                    <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
                 </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" length="0.04" radius="0.05">
+        <xacro:inertial_cylinder mass="${wheel_mass}" length="${wheel_width}" radius="${wheel_radius}">
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
         </xacro:inertial_cylinder>
     </link>
@@ -84,7 +107,7 @@
     <joint name="right_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="right_wheel_link"/>
-        <origin xyz="0.0 -0.175 0.0" rpy="${pi/2} 0.0 0.0"/>
+        <origin xyz="0.0 -${wheel_y} 0.0" rpy="${pi/2} 0.0 0.0"/>
         <axis xyz="0.0 0.0 -1.0"/>
     </joint>
 
@@ -92,17 +115,17 @@
         <visual>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
             </geometry>
             <material name="orange"/>
         </visual>
         <collision>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
             </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" length="0.04" radius="0.05">
+        <xacro:inertial_cylinder mass="${wheel_mass}" length="${wheel_width}" radius="${wheel_radius}">
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
         </xacro:inertial_cylinder>
     </link>
@@ -110,27 +133,26 @@
     <joint name="caster_wheel_joint" type="fixed">
         <parent link="chassis_link"/>
         <child link="caster_wheel_link"/>
-        <origin xyz="0.24 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <origin xyz="${caster_x} 0.0 ${caster_radius - ground_clearance}" rpy="0.0 0.0 0.0"/>
     </joint>
 
     <link name="caster_wheel_link"> 
         <visual>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <sphere radius="0.05"/>
+                <sphere radius="${caster_radius}"/>
             </geometry>
             <material name="black"/>
         </visual>
         <collision>
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
             <geometry>
-                <sphere radius="0.05"/>
+                <sphere radius="${caster_radius}"/>
             </geometry>
         </collision>
-        <xacro:inertial_sphere mass="0.1" radius="0.05">
+        <xacro:inertial_sphere mass="${caster_mass}" radius="${caster_radius}">
             <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
         </xacro:inertial_sphere>
-        
     </link>
 
     <gazebo reference="caster_wheel_link">    
