@@ -13,10 +13,16 @@ def generate_launch_description():
 
     package_name = 'hrl_bot'
 
+    use_sim_time_arg = DeclareLaunchArgument(
+        'use_sim_time', default_value='true',
+        description='Flag to enable use_sim_time'
+    )
+    use_sim_time = LaunchConfiguration('use_sim_time')
+
     rsp = IncludeLaunchDescription(
             PythonLaunchDescriptionSource([os.path.join(
                 get_package_share_directory(package_name),'launch','rsp.launch.py' 
-            )]), launch_arguments={'use_sim_time' : 'true'}.items()
+            )]), launch_arguments={'use_sim_time': use_sim_time}.items()
     )
 
     gazebo_package_name = 'ros_gz_sim'
@@ -77,13 +83,23 @@ def generate_launch_description():
         executable='ekf_node',
         name='ekf_filter_node',
         output='screen',
-        parameters=[os.path.join(get_package_share_directory(package_name), 'config', 'ekf.yaml')],
+        parameters=[
+            os.path.join(get_package_share_directory(package_name), 'config', 'ekf.yaml'),
+            {'use_sim_time': use_sim_time},
+        ],
     )
 
     us_range = Node(
         package='hrl_bot',
         executable='ultrasonic_range_node.py',
-        parameters=[{'use_sim_time': True}],
+        parameters=[{'use_sim_time': use_sim_time}],
+        output='screen'
+    )
+
+    depth_points = Node(
+        package='hrl_bot',
+        executable='depth_points_node.py',
+        parameters=[{'use_sim_time': use_sim_time}],
         output='screen'
     )
 
@@ -111,6 +127,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            use_sim_time_arg,
              spawn_x_arg,
             spawn_y_arg,
             spawn_yaw_arg,
@@ -122,6 +139,7 @@ def generate_launch_description():
             clock_bridge,
             ekf,
             us_range,
+            depth_points,
         ]
     )
 

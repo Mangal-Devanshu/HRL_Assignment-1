@@ -3,7 +3,7 @@
 
     <xacro:property name="us_min_range" value="0.02"/>
     <xacro:property name="us_max_range" value="4.0"/>
-    <xacro:property name="us_half_fov"  value="0.26"/> 
+    <xacro:property name="us_half_fov"  value="0.15"/>
     <xacro:property name="us_rate"      value="10"/>
     <xacro:property name="us_noise_std" value="0.01"/>
 

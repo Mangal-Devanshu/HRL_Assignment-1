@@ -24,7 +24,9 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  PROGRAMS scripts/ultrasonic_range_node.py
+  PROGRAMS
+    scripts/ultrasonic_range_node.py
+    scripts/depth_points_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

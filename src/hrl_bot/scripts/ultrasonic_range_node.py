@@ -14,12 +14,12 @@ class UltraSonicRangeNode(Node):
         self.declare_parameter('sensors',['front_left', 'front_right', 'rear_left', 'rear_right'])
         self.declare_parameter('min_range', 0.02)
         self.declare_parameter('max_range', 4.0)
-        self.declare_parameter('field_of_view', 0.52)
+        self.declare_parameter('field_of_view', 0.30)
         self.declare_parameter('no_echo_value', 'max')
 
         self.min_r = self.get_parameter('min_range').value
         self.max_r = self.get_parameter('max_range').value
-        self.fov = self.get_parameter('field_of_view').value
+        self.fov = float(self.get_parameter('field_of_view').value)
         self.no_echo = self.get_parameter('no_echo_value').value
 
         self.pubs = {}

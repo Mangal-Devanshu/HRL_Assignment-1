@@ -2,3 +2,6 @@
 install/
 build/
 log/
+__pycache__/
+.cache
+src/hrl_bot/scripts/__pycache__/ultrasonic_range_node.cpython-310.pyc
