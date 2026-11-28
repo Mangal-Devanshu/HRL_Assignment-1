@@ -5,6 +5,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, ReliabilityPolicy, HistoryPolicy   
 from sensor_msgs.msg import LaserScan, Range
+from builtin_interfaces.msg import Time
 
 class UltraSonicRangeNode(Node):
     def __init__(self):
@@ -44,7 +45,7 @@ class UltraSonicRangeNode(Node):
     def on_scan(self, name, scan):
         valid = [r for r in scan.ranges
                  if math.isfinite(r) and self.min_r <= r <= self.max_r]
-
+        
         out = Range()
         out.header = scan.header
         out.radiation_type = Range.ULTRASOUND

@@ -31,17 +31,17 @@ def generate_launch_description():
                 )]),launch_arguments={'gz_args': f'-r {world_path}'}.items()
     )
 
-    # #A
-    # spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-6.0')
-    # spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-3.0')
+    #A
+    spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-6.0')
+    spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-3.0')
 
     # #B
     # spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-8.5')
     # spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='20.0')
 
-    #C
-    spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-9.0')
-    spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-15.0')
+    # #C
+    # spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-9.0')
+    # spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-15.0')
 
     spawn_yaw_arg = DeclareLaunchArgument('spawn_yaw', default_value='0.0')
 
