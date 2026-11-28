@@ -3,11 +3,19 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
+
+
+TASK_SPAWNS = {
+    'a': ('-6.0', '-3.0', '0.0'),
+    'b': ('-8.5', '20.0', '0.0'),
+    'c': ('-9.0', '-15.0', '0.0'),
+}
+
 
 def generate_launch_description():
 
@@ -37,30 +45,50 @@ def generate_launch_description():
                 )]),launch_arguments={'gz_args': f'-r {world_path}'}.items()
     )
 
-    #A
-    spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-6.0')
-    spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-3.0')
-
-    # #B
-    # spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-8.5')
-    # spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='20.0')
-
-    # #C
-    # spawn_x_arg = DeclareLaunchArgument('spawn_x', default_value='-9.0')
-    # spawn_y_arg = DeclareLaunchArgument('spawn_y', default_value='-15.0')
-
-    spawn_yaw_arg = DeclareLaunchArgument('spawn_yaw', default_value='0.0')
-
-    spawn = Node(
-        package=gazebo_package_name,
-        executable='create',
-        arguments=['-topic','robot_description','-name','hrl_bot',
-                   '-x', LaunchConfiguration('spawn_x'),
-                    '-y', LaunchConfiguration('spawn_y'),
-                    '-z', '0.01',
-                    '-Y', LaunchConfiguration('spawn_yaw')],
-        output='screen'
+    task_arg = DeclareLaunchArgument(
+        'task', default_value='a',
+        description='Task spawn preset (a, b, or c); overridden by spawn_x/spawn_y/spawn_yaw'
     )
+    spawn_x_arg = DeclareLaunchArgument(
+        'spawn_x', default_value='',
+        description='Optional X spawn override (defaults to task preset)'
+    )
+    spawn_y_arg = DeclareLaunchArgument(
+        'spawn_y', default_value='',
+        description='Optional Y spawn override (defaults to task preset)'
+    )
+    spawn_yaw_arg = DeclareLaunchArgument(
+        'spawn_yaw', default_value='',
+        description='Optional yaw spawn override (defaults to task preset)'
+    )
+
+    def _create_spawn(context):
+        task_val = LaunchConfiguration('task').perform(context).strip().lower()
+        if task_val not in TASK_SPAWNS:
+            raise ValueError(
+                f"Invalid task '{task_val}'; expected one of {sorted(TASK_SPAWNS)}"
+            )
+        def_x, def_y, def_yaw = TASK_SPAWNS[task_val]
+        x = LaunchConfiguration('spawn_x').perform(context).strip() or def_x
+        y = LaunchConfiguration('spawn_y').perform(context).strip() or def_y
+        yaw = LaunchConfiguration('spawn_yaw').perform(context).strip() or def_yaw
+        return [
+            Node(
+                package=gazebo_package_name,
+                executable='create',
+                arguments=[
+                    '-topic', 'robot_description',
+                    '-name', 'hrl_bot',
+                    '-x', x,
+                    '-y', y,
+                    '-z', '0.01',
+                    '-Y', yaw,
+                ],
+                output='screen',
+            )
+        ]
+
+    spawn = OpaqueFunction(function=_create_spawn)
 
     color_bridge = Node(
         package='ros_gz_image',
@@ -128,7 +156,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             use_sim_time_arg,
-             spawn_x_arg,
+            task_arg,
+            spawn_x_arg,
             spawn_y_arg,
             spawn_yaw_arg,
             rsp,
@@ -148,7 +177,7 @@ def generate_launch_description():
 # ros2 launch hrl_bot launch_sim.launch.py
 
 # # Task B: branching corridor
-# ros2 launch hrl_bot launch_sim.launch.py spawn_x:=-8.5 spawn_y:=20.0
+# ros2 launch hrl_bot launch_sim.launch.py task:=b
 
 # # Task C: coverage corridor
-# ros2 launch hrl_bot launch_sim.launch.py spawn_x:=-9.0 spawn_y:=-15.0
+# ros2 launch hrl_bot launch_sim.launch.py task:=c

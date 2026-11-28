@@ -3,11 +3,41 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, TimerAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
+
+
+TASK_MAPS = {
+    'a': 'map_a.yaml',
+    'b': 'map_b.yaml',
+    'c': 'map_c.yaml',
+}
+
+
+def _resolve_map_path(context, hrl_bot_share):
+    map_arg = LaunchConfiguration('map').perform(context).strip()
+    task_arg = LaunchConfiguration('task').perform(context).strip().lower()
+
+    if map_arg:
+        if os.path.isabs(map_arg) or os.path.sep in map_arg:
+            map_path = os.path.abspath(os.path.expanduser(map_arg))
+        else:
+            fname = map_arg if map_arg.endswith('.yaml') else f'{map_arg}.yaml'
+            map_path = os.path.join(hrl_bot_share, 'maps', fname)
+    else:
+        if task_arg not in TASK_MAPS:
+            raise ValueError(
+                f"Invalid task '{task_arg}'; expected one of {sorted(TASK_MAPS)}"
+            )
+        map_path = os.path.join(hrl_bot_share, 'maps', TASK_MAPS[task_arg])
+
+    if not os.path.isfile(map_path):
+        raise FileNotFoundError(f'Map YAML not found: {map_path}')
+    return map_path
+
 
 def generate_launch_description():
 
@@ -30,6 +60,16 @@ def generate_launch_description():
         description="Flag to enable use_sim_time"
     )
 
+    task_arg = DeclareLaunchArgument(
+        'task', default_value='a',
+        description="Task map preset (a, b, or c); ignored if map is provided"
+    )
+
+    map_arg = DeclareLaunchArgument(
+        'map', default_value='',
+        description="Map filename in maps/ (e.g. map_b.yaml) or full path; overrides task"
+    )
+
     nav2_localization_launch_path = os.path.join(
         get_package_share_directory('nav2_bringup'),
         'launch',
@@ -38,10 +78,6 @@ def generate_launch_description():
 
     localization_params_path = os.path.join(
         hrl_bot, 'config', 'amcl_localization.yaml'
-    )
-
-    map_file_path = os.path.join(
-        hrl_bot, 'maps', 'map_a.yaml'
     )
 
     rviz_node = Node(
@@ -54,15 +90,21 @@ def generate_launch_description():
         ]
     )
 
-    localization_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(nav2_localization_launch_path),
-        launch_arguments={
-            'use_sim_time' : LaunchConfiguration('use_sim_time'),
-            'autostart': 'true',
-            'params_file': localization_params_path,
-            'map': map_file_path,
-        }.items()
-    )
+    def _launch_localization(context):
+        map_file_path = _resolve_map_path(context, hrl_bot)
+        return [
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(nav2_localization_launch_path),
+                launch_arguments={
+                    'use_sim_time': LaunchConfiguration('use_sim_time'),
+                    'autostart': 'true',
+                    'params_file': localization_params_path,
+                    'map': map_file_path,
+                }.items(),
+            )
+        ]
+
+    localization_launch = OpaqueFunction(function=_launch_localization)
 
     rviz_delayed = TimerAction(period=8.0,actions=[rviz_node])
 
@@ -70,6 +112,8 @@ def generate_launch_description():
         rviz_launch_arg,
         rviz_config_arg,
         sim_time_arg,
+        task_arg,
+        map_arg,
         localization_launch,
         rviz_delayed]
     )
