@@ -31,6 +31,7 @@ install(
     scripts/waypoint_manager_node.py
     scripts/crossing_obstacle_node.py
     scripts/branch_explorer_bt.py
+    scripts/coverage_planner_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

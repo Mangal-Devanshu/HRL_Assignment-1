@@ -8,7 +8,6 @@ Panels:
         - /Map1/Topic1
         - /Local costmap1/Topic1
         - /Local costmap1/Update Topic1
-        - /PointCloud21
       Splitter Ratio: 0.5298672318458557
     Tree Height: 368
   - Class: rviz_common/Selection
@@ -306,6 +305,7 @@ Visualization Manager:
         MPPI Trajectories: true
         Map: true
         Odometry filtered: true
+        PointCloud2: true
         Robot footprint: true
         RobotModel: true
         TF: true
@@ -584,6 +584,55 @@ Visualization Manager:
       Use Fixed Frame: true
       Use rainbow: true
       Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz_default_plugins/Path
+      Color: 255; 120; 0
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: CoveragePath
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /coverage/plan
+      Value: true
+    - Alpha: 0.699999988079071
+      Class: rviz_default_plugins/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: CoverageMap
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /coverage_grid
+      Update Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /coverage_grid_updates
+      Use Timestamp: false
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -631,25 +680,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 12.234578132629395
+      Distance: 19.078828811645508
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 1.110085368156433
-        Y: -1.1611683368682861
-        Z: 1.19264817237854
+        X: 5.164803504943848
+        Y: -1.6554919481277466
+        Z: 1.7291052341461182
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.0497976541519165
+      Pitch: 1.434797763824463
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 2.945401668548584
+      Yaw: 3.0554068088531494
     Saved: ~
 Window Geometry:
   Camera:
