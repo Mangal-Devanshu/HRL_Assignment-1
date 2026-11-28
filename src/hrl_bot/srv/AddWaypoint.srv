@@ -1,0 +1,9 @@
+string name
+float64 x
+float64 y
+float64 yaw
+int32 index       # -1 appends to end; 0 preempts current goal and runs next
+---
+bool success
+string message
+string[] queue

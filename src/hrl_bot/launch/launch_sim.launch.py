@@ -149,6 +149,7 @@ def generate_launch_description():
             '/us/front_right@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan',
             '/us/rear_left@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan',
             '/us/rear_right@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan',
+            '/model/crossing_obstacle/cmd_vel@geometry_msgs/msg/Twist]ignition.msgs.Twist',
         ],
         output='screen'
     )

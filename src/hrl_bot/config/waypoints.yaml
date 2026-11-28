@@ -1,0 +1,29 @@
+start_pose:
+  name: Home
+  x: 0.0
+  y: 0.0
+  yaw: 0.0
+
+return_to_start: true
+auto_start: true
+
+# Blocked waypoint handling: "retry", "skip", or "abort"
+blocked_policy: retry
+max_retries: 2
+retry_delay_sec: 2.0
+stall_timeout_sec: 35.0
+retry_exhausted_action: skip   # "skip" or "abort" after max_retries fail
+
+waypoints:
+  - name: A
+    x: 0.0
+    y: 6.0
+    yaw: 0.0
+  - name: B
+    x: 11.0
+    y: 6.0
+    yaw: -1.57
+  - name: C
+    x: 11.0
+    y: 0.0
+    yaw: 3.14

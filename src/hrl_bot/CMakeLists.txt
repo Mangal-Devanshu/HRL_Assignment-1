@@ -7,6 +7,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(rosidl_default_generators REQUIRED)
 # uncomment the following section in order to fill in
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
@@ -27,6 +28,8 @@ install(
   PROGRAMS
     scripts/ultrasonic_range_node.py
     scripts/depth_points_node.py
+    scripts/waypoint_manager_node.py
+    scripts/crossing_obstacle_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -35,4 +38,11 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "srv/AddWaypoint.srv"
+  "srv/CancelWaypoint.srv"
+  "srv/ReorderWaypoints.srv"
+)
+
+ament_export_dependencies(rosidl_default_runtime)
 ament_package()
