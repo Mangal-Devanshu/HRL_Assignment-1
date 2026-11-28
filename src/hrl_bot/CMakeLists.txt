@@ -30,6 +30,7 @@ install(
     scripts/depth_points_node.py
     scripts/waypoint_manager_node.py
     scripts/crossing_obstacle_node.py
+    scripts/branch_explorer_bt.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

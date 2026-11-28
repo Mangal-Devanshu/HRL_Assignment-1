@@ -1,0 +1,39 @@
+home:
+  name: b_home
+  x: 0.0
+  y: 0.0
+  yaw: 3.14
+
+branch_stall_timeout_sec: 20.0
+blocked_scan_dist_m: 1.05
+blocked_min_goal_dist_m: 1.2
+blocked_cone_half_rad: 0.30
+blocked_confirm_scans: 3
+recovery_backup_sec: 2.0
+recovery_backup_speed: 0.20
+
+# Coordinates are in map_b.yaml frame (map_b = gazebo + (8.5, -20.0))
+branches:
+  - name: Branch_1
+    kind: goal
+    junction: [3.5, 0.0, 1.57]
+    goal: [3.5, 4.45, 1.57]
+    exit_yaw: 0.0
+
+  - name: Branch_2_DeadEnd
+    kind: dead_end
+    junction: [7.5, 0.0, -1.57]
+    goal: [7.5, -4.45, -1.57]
+    exit_yaw: 0.0
+
+  - name: Branch_3_Blocked
+    kind: goal
+    junction: [11.5, 0.0, 1.57]
+    goal: [11.5, 4.45, 1.57]
+    exit_yaw: 0.0
+
+  - name: Branch_4
+    kind: goal
+    junction: [15.5, 0.0, -1.57]
+    goal: [15.5, -4.45, -1.57]
+    exit_yaw: 3.14
