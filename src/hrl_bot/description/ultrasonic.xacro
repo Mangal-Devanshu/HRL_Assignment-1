@@ -46,7 +46,7 @@
                         <vertical>
                             <samples>5</samples>
                             <resolution>1</resolution>
-                            <min_angle>-0.05</min_angle>
+                            <min_angle>0.0</min_angle>
                             <max_angle>0.26</max_angle>
                         </vertical>
                     </scan>
