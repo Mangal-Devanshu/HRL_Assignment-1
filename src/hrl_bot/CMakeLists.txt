@@ -36,6 +36,12 @@ install(
 )
 
 install(
+  DIRECTORY scripts/coverage
+  DESTINATION lib/${PROJECT_NAME}
+  PATTERN "__pycache__" EXCLUDE
+)
+
+install(
   DIRECTORY config description launch worlds rviz maps
   DESTINATION share/${PROJECT_NAME}
 )

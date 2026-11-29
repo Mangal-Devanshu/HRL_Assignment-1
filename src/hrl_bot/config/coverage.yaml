@@ -20,3 +20,5 @@ wall_repel_gain: 3.0      # Corner/side angular pushback if clearance < half_wid
 
 grid_resolution: 0.05
 revisit_travel_m: 0.75    # Distance traveled before re-entering cell counts as overlap
+return_home: true         # Return to initial start pose after coverage completes
+home_yaw_tolerance: 0.12  # Radian tolerance for final home heading alignment
