@@ -32,6 +32,7 @@ install(
     scripts/crossing_obstacle_node.py
     scripts/branch_explorer_bt.py
     scripts/coverage_planner_node.py
+    scripts/safety_watchdog_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

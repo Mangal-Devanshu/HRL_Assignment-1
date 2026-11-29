@@ -26,6 +26,7 @@ home_yaw_tolerance: 0.12  # Radian tolerance for final home heading alignment
 # Hybrid Nav2 mode: use Nav2 NavigateToPose for TRANSIT/RETURN while keeping custom controller for LANE/SHIFT.
 # Set use_nav2_transit_return to false (or pass -p use_nav2_transit_return:=false) to use the custom controller for all legs.
 use_nav2_transit_return: false
+cmd_vel_topic: /cmd_vel_cov
 nav2_wait_timeout_sec: 5.0
 nav2_stall_timeout_sec: 25.0
 nav2_goal_timeout_sec: 120.0

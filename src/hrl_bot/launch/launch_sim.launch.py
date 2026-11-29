@@ -151,7 +151,31 @@ def generate_launch_description():
             '/us/rear_right@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan',
             '/model/crossing_obstacle/cmd_vel@geometry_msgs/msg/Twist]ignition.msgs.Twist',
         ],
+        remappings=[('/cmd_vel', '/cmd_vel_out')],
         output='screen'
+    )
+
+    pkg_share = get_package_share_directory(package_name)
+    twist_mux_node = Node(
+        package='twist_mux',
+        executable='twist_mux',
+        output='screen',
+        remappings=[('/cmd_vel_out', '/cmd_vel_out')],
+        parameters=[
+            {'use_sim_time': use_sim_time},
+            os.path.join(pkg_share, 'config', 'twist_mux_topics.yaml'),
+            os.path.join(pkg_share, 'config', 'twist_mux_locks.yaml'),
+        ],
+    )
+
+    safety_watchdog = Node(
+        package='hrl_bot',
+        executable='safety_watchdog_node.py',
+        output='screen',
+        parameters=[
+            os.path.join(pkg_share, 'config', 'safety_watchdog.yaml'),
+            {'use_sim_time': use_sim_time},
+        ],
     )
 
     return LaunchDescription(
@@ -167,6 +191,8 @@ def generate_launch_description():
             color_bridge,
             depth_bridge,
             clock_bridge,
+            twist_mux_node,
+            safety_watchdog,
             ekf,
             us_range,
             depth_points,

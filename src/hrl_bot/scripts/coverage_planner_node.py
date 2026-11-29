@@ -80,6 +80,7 @@ class CoveragePlannerNode(Node):
         for key, fallback in defaults.items():
             self.declare_parameter(key, float(cfg.get(key, fallback)))
         self.declare_parameter('depth_topic', '/camera/points_filtered')
+        self.declare_parameter('cmd_vel_topic', str(cfg.get('cmd_vel_topic', '/cmd_vel_cov')))
         self.declare_parameter('return_home', bool(cfg.get('return_home', True)))
         self.declare_parameter(
             'use_nav2_transit_return', bool(cfg.get('use_nav2_transit_return', True))
@@ -200,7 +201,8 @@ class CoveragePlannerNode(Node):
                 Range, f'/us/{sensor_key}/range', lambda msg, k=sensor_key: self._on_us(k, msg), 10
             )
 
-        self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
+        cmd_topic = str(self.get_parameter('cmd_vel_topic').value)
+        self.cmd_pub = self.create_publisher(Twist, cmd_topic, 10)
         self.path_pub = self.create_publisher(Path, '/coverage/plan', 10)
         self.grid_pub = self.create_publisher(OccupancyGrid, '/coverage_grid', 10)
         self.metrics_pub = self.create_publisher(String, '/coverage/metrics', 10)

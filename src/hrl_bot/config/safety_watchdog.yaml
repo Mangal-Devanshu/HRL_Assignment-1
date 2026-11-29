@@ -1,0 +1,15 @@
+safety_watchdog_node:
+  ros__parameters:
+    rate_hz: 20.0
+    startup_grace_sec: 8.0
+    auto_recover: true
+
+    # Strictly below coverage (0.14m) and Nav2 inflation (0.55m) so only near-collision triggers E-stop.
+    us_estop_dist: 0.10
+    us_release_dist: 0.13
+
+    scan_timeout_sec: 1.5
+    odom_timeout_sec: 1.0
+    depth_timeout_sec: 2.0
+    us_timeout_sec: 1.5
+    require_depth: true

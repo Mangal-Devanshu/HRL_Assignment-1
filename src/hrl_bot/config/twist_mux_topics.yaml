@@ -1,0 +1,15 @@
+twist_mux:
+  ros__parameters:
+    topics:
+      safety_override:
+        topic: /cmd_vel_safety
+        timeout: 0.20
+        priority: 100
+      coverage:
+        topic: /cmd_vel_cov
+        timeout: 0.30
+        priority: 20
+      navigation:
+        topic: /cmd_vel
+        timeout: 0.50
+        priority: 10

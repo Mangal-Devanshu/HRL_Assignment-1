@@ -1,0 +1,7 @@
+twist_mux:
+  ros__parameters:
+    locks:
+      sensor_watchdog:
+        topic: /safety/e_stop_lock
+        timeout: 1.0
+        priority: 255
