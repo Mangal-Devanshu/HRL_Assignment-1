@@ -32,6 +32,7 @@ import tf2_ros
 from coverage.follower import VelocityController
 from coverage.grid_planner import GridCoveragePlanner, wrap_angle, yaw_from_quat
 from coverage.metrics import FootprintTracker
+from coverage.nav2_bridge import Nav2GoalExecutor, compute_nav2_batch
 from coverage.obstacle_avoidance import (
     ReactiveAvoidance,
     apply_live_end_wall_pullback,
@@ -71,11 +72,21 @@ class CoveragePlannerNode(Node):
             'revisit_travel_m': 0.75,
             'obs_wait_sec': 1.2,
             'home_yaw_tolerance': 0.12,
+            'nav2_wait_timeout_sec': 5.0,
+            'nav2_stall_timeout_sec': 25.0,
+            'nav2_goal_timeout_sec': 120.0,
+            'nav2_max_retries': 1.0,
         }
         for key, fallback in defaults.items():
             self.declare_parameter(key, float(cfg.get(key, fallback)))
         self.declare_parameter('depth_topic', '/camera/points_filtered')
         self.declare_parameter('return_home', bool(cfg.get('return_home', True)))
+        self.declare_parameter(
+            'use_nav2_transit_return', bool(cfg.get('use_nav2_transit_return', True))
+        )
+        self.declare_parameter(
+            'nav2_fallback_to_custom', bool(cfg.get('nav2_fallback_to_custom', True))
+        )
 
         self.robot_width = float(self.get_parameter('robot_width').value)
         self.robot_front = float(self.get_parameter('robot_front').value)
@@ -96,6 +107,20 @@ class CoveragePlannerNode(Node):
         self.obs_wait_sec = float(self.get_parameter('obs_wait_sec').value)
         self.return_home = bool(self.get_parameter('return_home').value)
         self.home_yaw_tol = float(self.get_parameter('home_yaw_tolerance').value)
+        self.use_nav2_transit_return = bool(self.get_parameter('use_nav2_transit_return').value)
+        self.nav2_fallback_to_custom = bool(self.get_parameter('nav2_fallback_to_custom').value)
+
+        self.nav2 = (
+            Nav2GoalExecutor(
+                node=self,
+                wait_timeout_sec=float(self.get_parameter('nav2_wait_timeout_sec').value),
+                stall_timeout_sec=float(self.get_parameter('nav2_stall_timeout_sec').value),
+                goal_timeout_sec=float(self.get_parameter('nav2_goal_timeout_sec').value),
+                max_retries=int(self.get_parameter('nav2_max_retries').value),
+            )
+            if self.use_nav2_transit_return
+            else None
+        )
 
         self.planner = GridCoveragePlanner(
             robot_width=self.robot_width,
@@ -317,8 +342,9 @@ class CoveragePlannerNode(Node):
         self._publish_plan_path()
         n_lanes = sum(1 for s in self.segments if s['kind'] == 'LANE')
         clean_n = stats['cleanable_count']
+        mode_tag = 'hybrid(nav2=TRANSIT/RETURN, custom=LANE)' if self.use_nav2_transit_return else 'custom(all)'
         self.get_logger().info(
-            f'Planned dynamic BCD coverage: cells={stats["n_cells"]}/{stats["n_raw_cells"]} | '
+            f'Planned dynamic BCD coverage [{mode_tag}]: cells={stats["n_cells"]}/{stats["n_raw_cells"]} | '
             f'segments={len(self.segments)} (lanes={n_lanes}) | '
             f'cleanable={clean_n} cells ({clean_n * res * res:.1f} m^2)'
         )
@@ -568,6 +594,70 @@ class CoveragePlannerNode(Node):
             f'=== Returned to Start/Home ({pose[0]:.2f}, {pose[1]:.2f}, yaw={pose[2]:.2f} rad) ==='
         )
 
+    def _step_nav2(self, pose):
+        start_idx = self.nav2.start_idx
+        end_idx = self.nav2.end_idx
+        goal_pose = self.nav2.goal_pose
+        kind = self.nav2.kind
+        cell_id = self.nav2.cell_id
+
+        status, detail = self.nav2.step(self._now_sec(), pose)
+        if status == 'WAITING':
+            if detail == 'WAIT_SERVER':
+                self.get_logger().info(
+                    'Waiting for Nav2 navigate_to_pose action server...', throttle_duration_sec=2.0
+                )
+            elif detail == 'RETRY_CLEAR':
+                self.get_logger().warn(
+                    f'Nav2 {kind} interrupted; clearing costmaps and retrying'
+                )
+            return
+
+        self.follower.reset_turn()
+        self.cmd_pub.publish(Twist())
+
+        if status == 'SUCCEEDED':
+            cov_pct, ovl_pct, covered, _, cleanable = self._compute_metrics()
+            self.get_logger().info(
+                f'{detail} | seg={end_idx + 1}/{len(self.segments)} '
+                f'| coverage={cov_pct:.1f}% ({covered}/{cleanable}) | overlap={ovl_pct:.1f}%'
+            )
+            self.seg_idx = end_idx + 1
+            if self.returning_home and self.seg_idx >= len(self.segments):
+                self._handle_home_arrival(pose)
+            return
+
+        gx, gy, _ = goal_pose
+        if not self.nav2_fallback_to_custom:
+            self.get_logger().warn(f'Nav2 {kind} failed ({detail}); skipping batch')
+            self.seg_idx = end_idx + 1
+            return
+
+        self.get_logger().warn(
+            f'Nav2 {kind} failed ({detail}); falling back to custom controller toward ({gx:.2f}, {gy:.2f})'
+        )
+        replanned = self.planner.plan_connector_segments(
+            grid_map=self.grid_map,
+            current_xy=(pose[0], pose[1]),
+            goal_xy=(gx, gy),
+            kind=kind,
+            cell_id=cell_id,
+            temp_occ=self.avoidance.temp_occ,
+            wp_tol=self.wp_tol,
+        )
+        if replanned:
+            for item in replanned:
+                item['force_custom'] = True
+            self.segments = self.segments[:start_idx] + replanned + self.segments[end_idx + 1 :]
+            self.seg_idx = start_idx
+            self._publish_plan_path()
+        elif math.hypot(gx - pose[0], gy - pose[1]) <= max(self.wp_tol, 0.25):
+            self.seg_idx = end_idx + 1
+        else:
+            for idx in range(start_idx, min(end_idx + 1, len(self.segments))):
+                self.segments[idx]['force_custom'] = True
+            self.seg_idx = start_idx
+
     def _control_tick(self):
         if self.finished:
             return
@@ -590,16 +680,17 @@ class CoveragePlannerNode(Node):
         if self._tick_counter % 5 == 0:
             self._publish_metrics_and_grid(state)
         if self._tick_counter % 50 == 0 and self.seg_idx < len(self.segments):
+            via = ' (Nav2)' if (self.nav2 is not None and self.nav2.active) else ''
             if self.returning_home and self.home_pose is not None:
                 d_home = math.hypot(self.home_pose[0] - pose[0], self.home_pose[1] - pose[1])
                 self.get_logger().info(
-                    f'Returning home: seg={self.seg_idx + 1}/{len(self.segments)} '
+                    f'Returning home{via}: seg={self.seg_idx + 1}/{len(self.segments)} '
                     f'| pos=({pose[0]:.2f}, {pose[1]:.2f}) | dist={d_home:.2f}m'
                 )
             else:
                 cov_pct, ovl_pct, covered, _, cleanable = self._compute_metrics()
                 self.get_logger().info(
-                    f'Progress: seg={self.seg_idx + 1}/{len(self.segments)} '
+                    f'Progress{via}: seg={self.seg_idx + 1}/{len(self.segments)} '
                     f'({self.segments[self.seg_idx]["kind"]}) | '
                     f'pos=({pose[0]:.2f}, {pose[1]:.2f}) | '
                     f'cov={cov_pct:.1f}% ({covered}/{cleanable}) | ovl={ovl_pct:.1f}%'
@@ -607,6 +698,10 @@ class CoveragePlannerNode(Node):
 
         if self._aligning_home_yaw:
             self._handle_home_arrival(pose)
+            return
+
+        if self.nav2 is not None and self.nav2.active:
+            self._step_nav2(pose)
             return
 
         if self.seg_idx >= len(self.segments):
@@ -619,8 +714,33 @@ class CoveragePlannerNode(Node):
         seg = self.segments[self.seg_idx]
         if self.detour_queue:
             self._step_detour(pose, seg)
-        else:
-            self._step_segment(pose, seg)
+            return
+
+        if (
+            self.use_nav2_transit_return
+            and self.nav2 is not None
+            and seg['kind'] in ('TRANSIT', 'RETURN')
+            and not seg.get('force_custom', False)
+        ):
+            end_idx, goal_pose, kind = compute_nav2_batch(self.segments, self.seg_idx, self.home_pose)
+            self.follower.reset_turn()
+            self.cmd_pub.publish(Twist())
+            self.get_logger().info(
+                f'Dispatching {kind} segs {self.seg_idx + 1}-{end_idx + 1}/{len(self.segments)} '
+                f'to Nav2 -> ({goal_pose[0]:.2f}, {goal_pose[1]:.2f}, yaw={goal_pose[2]:.2f})'
+            )
+            self.nav2.start_batch(
+                start_idx=self.seg_idx,
+                end_idx=end_idx,
+                goal_pose=goal_pose,
+                kind=kind,
+                cell_id=int(seg.get('cell_id', 0)),
+                now=self._now_sec(),
+            )
+            self._step_nav2(pose)
+            return
+
+        self._step_segment(pose, seg)
 
 
 def main():
@@ -630,6 +750,8 @@ def main():
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
+    if node.nav2 is not None:
+        node.nav2.cancel_active()
     node.cmd_pub.publish(Twist())
     node.destroy_node()
     rclpy.try_shutdown()

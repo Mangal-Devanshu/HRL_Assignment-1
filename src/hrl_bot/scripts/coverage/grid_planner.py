@@ -637,6 +637,52 @@ class GridCoveragePlanner:
         }
         return grid_map, segments, stats
 
+    def plan_connector_segments(
+        self,
+        grid_map: CoverageGridMap,
+        current_xy: Point2D,
+        goal_xy: Point2D,
+        kind: str = 'RETURN',
+        cell_id: int = -1,
+        temp_occ: Optional[np.ndarray] = None,
+        wp_tol: float = 0.14,
+    ) -> List[dict]:
+        """Plan collision-free Dijkstra segments from current_xy to goal_xy with wall standoff."""
+        if math.hypot(goal_xy[0] - current_xy[0], goal_xy[1] - current_xy[1]) <= wp_tol:
+            return []
+
+        segments: List[dict] = []
+        nav_start = current_xy
+        if grid_map.wall_dist_at(current_xy[0], current_xy[1]) < 0.56:
+            st = self.inward_standoff(grid_map, current_xy)
+            if math.hypot(st[0] - current_xy[0], st[1] - current_xy[1]) > 0.05:
+                self._append_segment(segments, grid_map, current_xy, st, 'SHIFT', cell_id)
+                nav_start = st
+
+        nav_goal = (
+            self.inward_standoff(grid_map, goal_xy)
+            if grid_map.wall_dist_at(goal_xy[0], goal_xy[1]) < 0.56
+            else goal_xy
+        )
+
+        pts = None
+        if temp_occ is not None:
+            dyn_nav = grid_map.nav_mask & (~temp_occ)
+            if np.any(dyn_nav):
+                _, pts, _ = self.dijkstra_to_any(grid_map, nav_start, [nav_goal], dyn_nav)
+        if pts is None:
+            _, pts, _ = self.dijkstra_to_any(grid_map, nav_start, [nav_goal], grid_map.nav_mask)
+        if pts is None:
+            return []
+
+        p_prev = nav_start
+        for pt in pts:
+            self._append_segment(segments, grid_map, p_prev, pt, kind, cell_id)
+            p_prev = pt
+        if math.hypot(goal_xy[0] - p_prev[0], goal_xy[1] - p_prev[1]) > 0.04:
+            self._append_segment(segments, grid_map, p_prev, goal_xy, kind, cell_id)
+        return segments
+
     def plan_return_path(
         self,
         grid_map: CoverageGridMap,
@@ -646,37 +692,12 @@ class GridCoveragePlanner:
         wp_tol: float = 0.14,
     ) -> List[dict]:
         """Plan collision-free Dijkstra return segments from current_xy back to home_xy."""
-        if math.hypot(home_xy[0] - current_xy[0], home_xy[1] - current_xy[1]) <= wp_tol:
-            return []
-
-        segments: List[dict] = []
-        nav_start = current_xy
-        if grid_map.wall_dist_at(current_xy[0], current_xy[1]) < 0.56:
-            st = self.inward_standoff(grid_map, current_xy)
-            if math.hypot(st[0] - current_xy[0], st[1] - current_xy[1]) > 0.05:
-                self._append_segment(segments, grid_map, current_xy, st, 'RETURN', -1)
-                nav_start = st
-
-        nav_home = (
-            self.inward_standoff(grid_map, home_xy)
-            if grid_map.wall_dist_at(home_xy[0], home_xy[1]) < 0.56
-            else home_xy
+        return self.plan_connector_segments(
+            grid_map=grid_map,
+            current_xy=current_xy,
+            goal_xy=home_xy,
+            kind='RETURN',
+            cell_id=-1,
+            temp_occ=temp_occ,
+            wp_tol=wp_tol,
         )
-
-        pts = None
-        if temp_occ is not None:
-            dyn_nav = grid_map.nav_mask & (~temp_occ)
-            if np.any(dyn_nav):
-                _, pts, _ = self.dijkstra_to_any(grid_map, nav_start, [nav_home], dyn_nav)
-        if pts is None:
-            _, pts, _ = self.dijkstra_to_any(grid_map, nav_start, [nav_home], grid_map.nav_mask)
-        if pts is None:
-            return []
-
-        p_prev = nav_start
-        for pt in pts:
-            self._append_segment(segments, grid_map, p_prev, pt, 'RETURN', -1)
-            p_prev = pt
-        if math.hypot(home_xy[0] - p_prev[0], home_xy[1] - p_prev[1]) > 0.04:
-            self._append_segment(segments, grid_map, p_prev, home_xy, 'RETURN', -1)
-        return segments
