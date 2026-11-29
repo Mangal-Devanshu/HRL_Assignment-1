@@ -1,4 +1,4 @@
-# `hrl_bot` — Autonomous Floor-Cleaning & Corridor Navigation Robot (ROS 2 Humble)
+# HRL-BOT — Autonomous Floor-Cleaning & Corridor Navigation Robot (ROS 2 Humble)
 
 ROS 2 Humble differential-drive robot simulation in Ignition Gazebo (`ros_gz_sim`). Implements multi-waypoint navigation (**Task A**), behavior-tree branching corridor exploration (**Task B**), custom boustrophedon corridor coverage with return-to-home (**Task C**), and an independent `twist_mux` safety watchdog.
 
